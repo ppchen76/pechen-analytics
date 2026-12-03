@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box Score Notes: MLB Reports & Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f3;--ink:#16221b;--mute:#5b675f;--line:#cfd6cc;--green:#1f4d36;--accent:#b8741a;--chip:#e6ebe3}
+@media(prefers-color-scheme:dark){:root{--bg:#101712;--ink:#e8ede6;--mute:#93a095;--line:#2b382f;--green:#7fc79b;--accent:#e8a33d;--chip:#1b261f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Source Serif 4",Georgia,serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
+header{padding:48px 0 24px;border-bottom:4px double var(--line)}
+header a{text-decoration:none;color:inherit}
+h1{font:800 clamp(44px,9vw,76px)/.95 "Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.01em;color:var(--green)}
+.tag{margin:10px 0 0;color:var(--mute);font-size:17px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}
+.filters button{font:600 16px "Barlow Condensed",sans-serif;padding:5px 14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--green);color:var(--bg);border-color:var(--green)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:92px 1fr;gap:4px 20px;padding:18px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.row:hover h2{color:var(--accent)}
+.date{font:600 17px "Barlow Condensed",sans-serif;color:var(--mute);padding-top:5px}
+.row h2{margin:0;font:800 28px/1.1 "Barlow Condensed",sans-serif}
+.row p{margin:4px 0 0;color:var(--mute);font-size:16px;line-height:1.5}
+.chips{margin-top:6px;font:600 15px "Barlow Condensed",sans-serif;color:var(--green)}
+.back{display:inline-block;margin:28px 0 8px;font:600 18px "Barlow Condensed",sans-serif;color:var(--green)}
+article h1{font-size:clamp(38px,7vw,58px);line-height:1}
+article .meta{color:var(--mute);margin:8px 0 28px;font:600 18px "Barlow Condensed",sans-serif}
+article h2,article h3{font-family:"Barlow Condensed",sans-serif;font-weight:800;color:var(--green);line-height:1.1}
+article h2{font-size:32px;margin-top:2em}
+article img{max-width:100%;height:auto}
+article blockquote{margin:1.4em 0;padding-left:18px;border-left:4px solid var(--accent);color:var(--mute);font-style:italic}
+article a{color:var(--accent)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:16px "Barlow Condensed",sans-serif;font-size:18px}
+th,td{padding:6px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{border-bottom:2px solid var(--green);color:var(--green)}
+code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:.9em}
+pre{background:var(--chip);padding:14px;overflow-x:auto;border-radius:4px}
+pre code{padding:0;background:none}
+.msg{color:var(--mute);padding:40px 0}
+footer{margin-top:60px;color:var(--mute);font-size:15px}
+@media(max-width:560px){.row{grid-template-columns:1fr}.date{padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a href="#"><h1>Box Score Notes</h1></a>
+  <p class="tag">Reports and analysis on MLB: players, teams, and the numbers behind them.</p>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer>Built with GitHub Pages.</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+const app=document.getElementById('app');
+let posts=[],filter='All';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+function list(){
+  document.title='Box Score Notes: MLB Reports & Analysis';
+  const tags=['All',...new Set(posts.flatMap(p=>p.tags||[]))];
+  const shown=posts.filter(p=>filter==='All'||(p.tags||[]).includes(filter));
+  app.innerHTML=`<div class="filters" role="group" aria-label="Filter by topic">${tags.map(t=>`<button aria-pressed="${t===filter}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`+
+  (shown.length?shown.map(p=>`<a class="row" href="#${esc(p.slug)}"><div class="date">${fmt(p.date)}</div><div><h2>${esc(p.title)}</h2><p>${esc(p.summary||'')}</p><div class="chips">${(p.tags||[]).map(esc).join(', ')}</div></div></a>`).join(''):'<p class="msg">No posts in this topic yet.</p>');
+  app.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{filter=b.dataset.t;list()});
+}
+
+async function show(slug){
+  const p=posts.find(x=>x.slug===slug);
+  if(!p){list();return}
+  app.innerHTML='<p class="msg">Loading…</p>';
+  try{
+    const r=await fetch('posts/'+p.slug+'.md');
+    if(!r.ok)throw 0;
+    let md=(await r.text()).replace(/^---[\s\S]*?---\s*/,'');
+    const html=marked.parse(md).replace(/<table>/g,'<div class="tbl"><table>').replace(/<\/table>/g,'</table></div>');
+    document.title=p.title+' | Box Score Notes';
+    app.innerHTML=`<a class="back" href="#">Back to all posts</a><article><h1>${esc(p.title)}</h1><div class="meta">${fmt(p.date)}${p.tags?' · '+p.tags.map(esc).join(', '):''}</div>${html}</article>`;
+    window.scrollTo(0,0);
+  }catch(e){app.innerHTML='<p class="msg">Could not load this post. Check that posts/'+esc(p.slug)+'.md exists.</p>'}
+}
+
+function route(){const s=decodeURIComponent(location.hash.slice(1));s?show(s):list()}
+
+fetch('posts/posts.json').then(r=>r.json()).then(d=>{
+  posts=d.sort((a,b)=>b.date.localeCompare(a.date));route();
+}).catch(()=>{app.innerHTML='<p class="msg">Could not load posts/posts.json. If you opened this file directly, run it through a local server or GitHub Pages instead.</p>'});
+addEventListener('hashchange',route);
+</script>
+</body>
+</html>
